@@ -24,9 +24,8 @@ int main()
       {
         std::cout << ss << " command not found\n";
       }
-      continue;
     }
-    if (input.substr(0, 4) == "echo")
+    else if (input.substr(0, 4) == "echo")
     {
       std::cout << input.substr(5) << '\n';
     }
