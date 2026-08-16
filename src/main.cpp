@@ -22,7 +22,7 @@ int main()
         std::cout << ss << " is a shell builtin\n";
       else
       {
-        std::cout << ss << " command not found\n";
+        std::cout << ss << " not found\n";
       }
     }
     else if (input.substr(0, 4) == "echo")
