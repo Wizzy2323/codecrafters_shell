@@ -18,7 +18,7 @@ int main()
     if(input.substr(0, 4) == "type"){
       std::string ss=input.substr(5);
       if(ss=="echo"||ss=="exit"||ss=="type")
-      std::cout<<ss<<" is a sheel builtin\n";
+      std::cout<<ss<<" is a shell builtin\n";
       else{
         std::cout<<ss<<" command not found\n";
         continue;
