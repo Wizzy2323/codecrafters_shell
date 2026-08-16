@@ -38,8 +38,8 @@ int main()
             std::string fullPath = directory + '/' + command;
             if (access(fullPath.c_str(), X_OK) == 0)
             {
-              std::cout << "command is " << fullPath<<'\n';
-              break;  
+              std::cout << command << " is " << fullPath << '\n';
+              break;
             }
           }
         }
