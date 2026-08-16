@@ -15,10 +15,11 @@ int main()
     std::getline(std::cin, input);
     if (input == "exit")
       break;
-    if (input.substr(0, 5) == "echo")
+    if (input.substr(0, 4) == "echo")
     {
       std::cout << input.substr(5) << '\n';
     }
+    else
     std::cout << input << ": command not found" << std::endl;
   }
 }
