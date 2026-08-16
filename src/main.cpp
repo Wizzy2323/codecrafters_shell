@@ -33,14 +33,19 @@ int main()
         {
           std::stringstream path(pathEnv);
           std::string directory;
+          bool flag=false;
           while (std::getline(path, directory, ':'))
           {
             std::string fullPath = directory + '/' + command;
             if (access(fullPath.c_str(), X_OK) == 0)
             {
+              flag=true;
               std::cout << command << " is " << fullPath << '\n';
               break;
             }
+          }
+          if(!flag){
+            std::cout<<command<<" not found\n";
           }
         }
       }
