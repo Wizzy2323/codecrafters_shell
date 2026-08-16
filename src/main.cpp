@@ -13,6 +13,6 @@ int main()
     std::cout << "$ ";
     std::string input;
     std::cin >> input;
-    std::cout << input << ": command not found\n" << std::endl;
+    std::cout << input << ": command not found" << std::endl;
   }
 }
