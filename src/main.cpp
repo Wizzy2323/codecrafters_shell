@@ -1,5 +1,5 @@
 #include <iostream>
-#include <string>
+#include <bits/stdc++.h>
 
 int main()
 {
@@ -13,23 +13,43 @@ int main()
     std::cout << "$ ";
     std::string input;
     std::getline(std::cin, input);
-    if (input == "exit")
-      break;
-    if (input.substr(0, 4) == "type")
+    while (!input.empty() && std::isspace(input[0]))
     {
-      std::string ss = input.substr(5);
-      if (ss == "echo" || ss == "exit" || ss == "type")
-        std::cout << ss << " is a shell builtin\n";
+      input.erase(0, 1);
+    }
+    if (input == "exit")
+    {
+      break;
+    }
+    if (input.substr(0, 5) == "type ")
+    {
+      std::string command = input.substr(5);
+      if (command == "echo" || command == "exit" || command == "type")
+        std::cout << command << " is a shell builtin\n";
       else
       {
-        std::cout << ss << " not found\n";
+        const char *pathEnv = std::getenv("PATH");
+        if (pathEnv != nullptr)
+        {
+          std::stringstream path(pathEnv);
+          std::string directory;
+          while (std::getline(path, directory, ':'))
+          {
+            std::string fullPath = directory + '/' + command;
+            if (access(fullPath.c_str(), X_OK) == 0)
+            {
+              std::cout << "command is " << fullPath;
+              break;
+            }
+          }
+        }
       }
     }
-    else if (input.substr(0, 4) == "echo")
+    else if (input.substr(0, 5) == "echo ")
     {
       std::cout << input.substr(5) << '\n';
     }
     else
-      std::cout << input << ": command not found" << std::endl;
+      std::cout << input << ": command not found\n";
   }
 }
