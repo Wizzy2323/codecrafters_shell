@@ -98,11 +98,20 @@ int main()
     }
     else if (tokens[0] == "cd")
     {
-      if(tokens.size()>1){
-        std::string path=tokens[1];
-        if(chdir(path.c_str())!=0){
-          std::cout << "cd: " << path << ": No such file or directory\n";
-        }
+      std::string target_dir;
+      if(tokens.size()==1||tokens[1]=="~"){
+        const char* home = std::getenv("HOME");
+        if (home == nullptr) {
+                    std::cerr << "cd: HOME environment variable not set\n";
+                    continue;
+                }
+        target_dir=home;
+      }
+      else if(tokens.size()>1){
+        target_dir=tokens[1];
+      }
+      if(chdir(target_dir.c_str())!=0){
+        std::perror("cd failed!");
       }
       continue;
     }
