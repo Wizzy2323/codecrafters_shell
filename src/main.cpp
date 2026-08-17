@@ -111,7 +111,7 @@ int main()
         target_dir=tokens[1];
       }
       if(chdir(target_dir.c_str())!=0){
-        std::perror("cd failed!");
+        std::cout<<"cd: "<<tokens[1]<<": No such file or directory\n";
       }
       continue;
     }
