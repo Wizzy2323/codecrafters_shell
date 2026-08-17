@@ -99,7 +99,7 @@ int main()
       }
       if(pid==0){
         execvp(args[0],args.data());
-        std::cerr<<input<<" command not found\n";
+        std::cerr<<input<<": command not found\n";
         exit(1);
       }
       else{
