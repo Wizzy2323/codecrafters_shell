@@ -76,6 +76,28 @@ int main()
     {
       std::cout << input.substr(5) << '\n';
     }
+    else if(input.rfind("pwd ",0)==0){
+      const char *pathEnv = std::getenv("PATH");
+      bool found = false;
+
+      if (pathEnv != nullptr)
+      {
+        std::stringstream path(pathEnv);
+        std::string directory;
+
+        while (std::getline(path, directory, ':'))
+        {
+          std::string fullPath = directory + "/";
+
+          if (access(fullPath.c_str(), X_OK) == 0)
+          {
+            std::cout << fullPath << '\n';
+            found = true;
+            break;
+          }
+        }
+      }
+    }
     else
     {
       std::stringstream commandLine(input);
@@ -93,17 +115,20 @@ int main()
       }
       args.push_back(nullptr);
       pid_t pid = fork();
-      if(pid==-1){
+      if (pid == -1)
+      {
         std::cerr << "Fork failed\n";
         continue;
       }
-      if(pid==0){
-        execvp(args[0],args.data());
-        std::cerr<<input<<": command not found\n";
+      if (pid == 0)
+      {
+        execvp(args[0], args.data());
+        std::cerr << input << ": command not found\n";
         exit(1);
       }
-      else{
-        waitpid(pid,nullptr,0);
+      else
+      {
+        waitpid(pid, nullptr, 0);
       }
     }
   }
