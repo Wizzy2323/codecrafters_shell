@@ -11,7 +11,8 @@ bool isBuiltin(const std::string &command)
 {
   return command == "echo" ||
          command == "exit" ||
-         command == "type";
+         command == "type" ||
+         command == "pwd";
 }
 
 int main()
@@ -44,32 +45,6 @@ int main()
       {
         std::cout << command << " is a shell builtin\n";
         continue;
-      }
-
-      const char *pathEnv = std::getenv("PATH");
-      bool found = false;
-
-      if (pathEnv != nullptr)
-      {
-        std::stringstream path(pathEnv);
-        std::string directory;
-
-        while (std::getline(path, directory, ':'))
-        {
-          std::string fullPath = directory + "/" + command;
-
-          if (access(fullPath.c_str(), X_OK) == 0)
-          {
-            std::cout << command << " is " << fullPath << '\n';
-            found = true;
-            break;
-          }
-        }
-      }
-
-      if (!found)
-      {
-        std::cout << command << ": not found\n";
       }
     }
     else if (input.rfind("echo ", 0) == 0)
