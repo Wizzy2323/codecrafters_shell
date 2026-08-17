@@ -6,7 +6,7 @@
 #include <sys/wait.h>
 #include <cctype>
 #include <vector>
-
+#include <limits.h>
 bool isBuiltin(const std::string &command)
 {
   return command == "echo" ||
@@ -77,27 +77,16 @@ int main()
     {
       std::cout << input.substr(5) << '\n';
     }
-    else if(input.rfind("pwd ",0)==0){
-      const char *pathEnv = std::getenv("PATH");
-      bool found = false;
-
-      if (pathEnv != nullptr)
+    else if (input.rfind("pwd", 0) == 0)
+    {
+      char buffer[PATH_MAX];
+      if (getcwd(buffer, sizeof(buffer)) != nullptr)
       {
-        std::stringstream path(pathEnv);
-        std::string directory;
-
-        while (std::getline(path, directory, ':'))
-        {
-          std::string fullPath = directory + "/";
-
-          if (access(fullPath.c_str(), X_OK) == 0)
-          {
-            std::cout << fullPath << '\n';
-            found = true;
-            break;
-          }
-        }
+        std::cout << buffer << '\n';
       }
+      else
+        std::cerr << "getcwd failed!\n";
+      continue;
     }
     else
     {
