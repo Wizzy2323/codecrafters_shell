@@ -51,7 +51,8 @@ int main()
     {
       std::cout << input.substr(5) << '\n';
     }
-    else if(input.rfind("pwd ",0)==0){
+    else if (input.rfind("pwd", 0) == 0)
+    {
       const char *pathEnv = std::getenv("PATH");
       bool found = false;
 
