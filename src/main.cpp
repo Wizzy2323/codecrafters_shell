@@ -12,7 +12,8 @@ bool isBuiltin(const std::string &command)
   return command == "echo" ||
          command == "exit" ||
          command == "type" ||
-         command == "pwd";
+         command == "pwd" ||
+         command == "cd";
 }
 
 int main()
@@ -26,18 +27,25 @@ int main()
 
     std::string input;
     std::getline(std::cin, input);
-
+    std::stringstream commandLine(input);
+    std::vector<std::string> tokens;
+    std::string token;
+    while (std::getline(commandLine, token, ' '))
+    {
+      if (!token.empty())
+        tokens.push_back(token);
+    }
     while (!input.empty() &&
            std::isspace(static_cast<unsigned char>(input[0])))
     {
       input.erase(0, 1);
     }
 
-    if (input == "exit")
+    if (tokens[0] == "exit")
     {
       break;
     }
-    if (input.rfind("type ", 0) == 0)
+    if (tokens[0] == "type")
     {
       std::string command = input.substr(5);
 
@@ -73,11 +81,11 @@ int main()
         std::cout << command << ": not found\n";
       }
     }
-    else if (input.rfind("echo ", 0) == 0)
+    else if (tokens[0] == "echo")
     {
       std::cout << input.substr(5) << '\n';
     }
-    else if (input.rfind("pwd", 0) == 0)
+    else if (tokens[0] == "pwd")
     {
       char buffer[PATH_MAX];
       if (getcwd(buffer, sizeof(buffer)) != nullptr)
@@ -88,16 +96,18 @@ int main()
         std::cerr << "getcwd failed!\n";
       continue;
     }
+    else if (tokens[0] == "cd")
+    {
+      if(tokens.size()>1){
+        std::string path=tokens[1];
+        if(chdir(path.c_str())!=0){
+          std::cout << "cd: " << path << ": No such file or directory\n";
+        }
+      }
+      continue;
+    }
     else
     {
-      std::stringstream commandLine(input);
-      std::vector<std::string> tokens;
-      std::string token;
-      while (std::getline(commandLine, token, ' '))
-      {
-        if (!token.empty())
-          tokens.push_back(token);
-      }
       std::vector<char *> args;
       for (auto &i : tokens)
       {
