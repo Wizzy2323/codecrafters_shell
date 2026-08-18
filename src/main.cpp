@@ -21,16 +21,20 @@ std::vector<std::string> parse_command_line(const std::string &input)
   std::vector<std::string> tokens;
   std::string token = "";
   bool inside_single_quote = false;
+  bool inside_double_quote = false;
   for (int i = 0; i < input.size(); i++)
   {
     char ch = input[i];
-    if (ch == '\''|| ch == '\"')
+    if (ch == '\'' && !inside_double_quote)
     {
       inside_single_quote = !inside_single_quote;
     }
+    else if(ch == '\"' && !inside_single_quote){
+      inside_double_quote = !inside_double_quote;
+    }
     else if (ch == ' ' || ch == '\t')
     {
-      if (!inside_single_quote)
+      if (!inside_single_quote&&!inside_double_quote)
       {
         if (!token.empty())
           tokens.push_back(token);
