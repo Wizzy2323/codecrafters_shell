@@ -15,7 +15,41 @@ bool isBuiltin(const std::string &command)
          command == "pwd" ||
          command == "cd";
 }
-
+std::vector<std::string> parse_command_line(const std::string &input)
+{
+  std::stringstream commandLine(input);
+  std::vector<std::string> tokens;
+  std::string token = "";
+  bool inside_single_quote = false;
+  for (int i = 0; i < input.size(); i++)
+  {
+    char ch = input[i];
+    if (ch == '\'')
+    {
+      inside_single_quote = !inside_single_quote;
+    }
+    else if (ch == ' ' || ch == '\t')
+    {
+      if (!inside_single_quote)
+      {
+        if (!token.empty())
+          tokens.push_back(token);
+        token = "";
+      }
+      else
+      {
+        token += ch;
+      }
+    }
+    else
+    {
+      token += ch;
+    }
+  }
+  if (!token.empty())
+    tokens.push_back(token);
+  return tokens;
+}
 int main()
 {
   std::cout << std::unitbuf;
@@ -27,20 +61,13 @@ int main()
 
     std::string input;
     std::getline(std::cin, input);
-    std::stringstream commandLine(input);
-    std::vector<std::string> tokens;
-    std::string token;
-    while (std::getline(commandLine, token, ' '))
-    {
-      if (!token.empty())
-        tokens.push_back(token);
-    }
-    while (!input.empty() &&
-           std::isspace(static_cast<unsigned char>(input[0])))
+    while (!input.empty() && std::isspace(static_cast<unsigned char>(input[0])))
     {
       input.erase(0, 1);
     }
-
+    std::vector<std::string> tokens = parse_command_line(input);
+    if (tokens.empty())
+      continue;
     if (tokens[0] == "exit")
     {
       break;
@@ -83,7 +110,11 @@ int main()
     }
     else if (tokens[0] == "echo")
     {
-      std::cout << input.substr(5) << '\n';
+      if (tokens.size() == 1)
+        continue;
+      for (int i = 1; i < tokens.size(); i++)
+        std::cout << tokens[i] << " ";
+      std::cout << "\n";
     }
     else if (tokens[0] == "pwd")
     {
@@ -99,19 +130,23 @@ int main()
     else if (tokens[0] == "cd")
     {
       std::string target_dir;
-      if(tokens.size()==1||tokens[1]=="~"){
-        const char* home = std::getenv("HOME");
-        if (home == nullptr) {
-                    std::cerr << "cd: HOME environment variable not set\n";
-                    continue;
-                }
-        target_dir=home;
+      if (tokens.size() == 1 || tokens[1] == "~")
+      {
+        const char *home = std::getenv("HOME");
+        if (home == nullptr)
+        {
+          std::cerr << "cd: HOME environment variable not set\n";
+          continue;
+        }
+        target_dir = home;
       }
-      else if(tokens.size()>1){
-        target_dir=tokens[1];
+      else if (tokens.size() > 1)
+      {
+        target_dir = tokens[1];
       }
-      if(chdir(target_dir.c_str())!=0){
-        std::cout<<"cd: "<<tokens[1]<<": No such file or directory\n";
+      if (chdir(target_dir.c_str()) != 0)
+      {
+        std::cout << "cd: " << tokens[1] << ": No such file or directory\n";
       }
       continue;
     }
@@ -139,6 +174,7 @@ int main()
       {
         waitpid(pid, nullptr, 0);
       }
+      std::cout << "\n";
     }
   }
 }
