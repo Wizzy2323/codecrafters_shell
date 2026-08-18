@@ -22,19 +22,23 @@ std::vector<std::string> parse_command_line(const std::string &input)
   std::string token = "";
   bool inside_single_quote = false;
   bool inside_double_quote = false;
+  bool is_prev_backslash = false;
   for (int i = 0; i < input.size(); i++)
   {
     char ch = input[i];
-    if (ch == '\'' && !inside_double_quote)
+    if (ch == '\'' && !inside_double_quote &&!is_prev_backslash)
     {
       inside_single_quote = !inside_single_quote;
     }
-    else if(ch == '\"' && !inside_single_quote){
+    else if(ch == '\"' && !inside_single_quote && !is_prev_backslash){
       inside_double_quote = !inside_double_quote;
+    }
+    else if(ch=='\\'&&!is_prev_backslash){
+      is_prev_backslash = true;
     }
     else if (ch == ' ' || ch == '\t')
     {
-      if (!inside_single_quote&&!inside_double_quote)
+      if (!inside_single_quote&&!inside_double_quote&&!is_prev_backslash)
       {
         if (!token.empty())
           tokens.push_back(token);
@@ -43,11 +47,15 @@ std::vector<std::string> parse_command_line(const std::string &input)
       else
       {
         token += ch;
+        if(is_prev_backslash)
+        is_prev_backslash=!is_prev_backslash;
       }
     }
     else
     {
       token += ch;
+      if(is_prev_backslash)
+        is_prev_backslash=!is_prev_backslash;
     }
   }
   if (!token.empty())
