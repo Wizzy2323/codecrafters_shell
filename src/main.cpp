@@ -7,6 +7,7 @@
 #include <cctype>
 #include <vector>
 #include <limits.h>
+#include <fcntl.h>
 bool isBuiltin(const std::string &command)
 {
   return command == "echo" ||
@@ -26,19 +27,21 @@ std::vector<std::string> parse_command_line(const std::string &input)
   for (int i = 0; i < input.size(); i++)
   {
     char ch = input[i];
-    if (ch == '\'' && !inside_double_quote &&!is_prev_backslash)
+    if (ch == '\'' && !inside_double_quote && !is_prev_backslash)
     {
       inside_single_quote = !inside_single_quote;
     }
-    else if(ch == '\"' && !inside_single_quote && !is_prev_backslash){
+    else if (ch == '\"' && !inside_single_quote && !is_prev_backslash)
+    {
       inside_double_quote = !inside_double_quote;
     }
-    else if(ch=='\\'&&!is_prev_backslash&&!inside_single_quote){
+    else if (ch == '\\' && !is_prev_backslash && !inside_single_quote)
+    {
       is_prev_backslash = true;
     }
     else if (ch == ' ' || ch == '\t')
     {
-      if (!inside_single_quote&&!inside_double_quote&&!is_prev_backslash)
+      if (!inside_single_quote && !inside_double_quote && !is_prev_backslash)
       {
         if (!token.empty())
           tokens.push_back(token);
@@ -47,15 +50,15 @@ std::vector<std::string> parse_command_line(const std::string &input)
       else
       {
         token += ch;
-        if(is_prev_backslash)
-        is_prev_backslash=!is_prev_backslash;
+        if (is_prev_backslash)
+          is_prev_backslash = !is_prev_backslash;
       }
     }
     else
     {
       token += ch;
-      if(is_prev_backslash)
-        is_prev_backslash=!is_prev_backslash;
+      if (is_prev_backslash)
+        is_prev_backslash = !is_prev_backslash;
     }
   }
   if (!token.empty())
@@ -80,6 +83,20 @@ int main()
     std::vector<std::string> tokens = parse_command_line(input);
     if (tokens.empty())
       continue;
+    std::vector<char *> args;
+    bool is_redirection_present = false;
+    std::string file_name;
+    for (auto &i : tokens)
+    {
+      if (i == ">" || i == "1>")
+      {
+        is_redirection_present = true;
+      }
+      if (!is_redirection_present)
+        args.push_back(i.data());
+      file_name = i;
+    }
+    args.push_back(nullptr);
     if (tokens[0] == "exit")
     {
       break;
@@ -120,7 +137,7 @@ int main()
         std::cout << command << ": not found\n";
       }
     }
-    else if (tokens[0] == "echo")
+    else if (tokens[0] == "echo" && !is_redirection_present)
     {
       if (tokens.size() == 1)
         continue;
@@ -164,12 +181,6 @@ int main()
     }
     else
     {
-      std::vector<char *> args;
-      for (auto &i : tokens)
-      {
-        args.push_back(i.data());
-      }
-      args.push_back(nullptr);
       pid_t pid = fork();
       if (pid == -1)
       {
@@ -178,6 +189,17 @@ int main()
       }
       if (pid == 0)
       {
+        if (is_redirection_present && !file_name.empty())
+        {
+          int fd = open(file_name.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+          if (fd < 0)
+          {
+            std::perror("open failed");
+            _exit(1);
+          }
+          dup2(fd, STDOUT_FILENO);
+          close(fd);
+        }
         execvp(args[0], args.data());
         std::cerr << input << ": command not found\n";
         exit(1);
