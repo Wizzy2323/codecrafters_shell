@@ -24,7 +24,7 @@ std::vector<std::string> parse_command_line(const std::string &input)
   for (int i = 0; i < input.size(); i++)
   {
     char ch = input[i];
-    if (ch == '\'')
+    if (ch == '\''|| ch == '\"')
     {
       inside_single_quote = !inside_single_quote;
     }
