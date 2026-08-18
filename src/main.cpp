@@ -33,7 +33,7 @@ std::vector<std::string> parse_command_line(const std::string &input)
     else if(ch == '\"' && !inside_single_quote && !is_prev_backslash){
       inside_double_quote = !inside_double_quote;
     }
-    else if(ch=='\\'&&!is_prev_backslash){
+    else if(ch=='\\'&&!is_prev_backslash&&!inside_double_quote&&!inside_single_quote){
       is_prev_backslash = true;
     }
     else if (ch == ' ' || ch == '\t')
