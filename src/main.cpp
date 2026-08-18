@@ -174,7 +174,6 @@ int main()
       {
         waitpid(pid, nullptr, 0);
       }
-      std::cout << "\n";
     }
   }
 }
