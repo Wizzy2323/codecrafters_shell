@@ -94,9 +94,9 @@ void handle_redirection(bool is_stdout_redirect, bool is_stderr_redirect, const 
     close(fd);
   }
 }
-void handle_double_redirection(bool is_double_redirect, std::string &file_name)
+void handle_double_redirection(bool is_stdoutdouble_redirect,bool is_stderrdouble_redirect, std::string &file_name)
 {
-  if (is_double_redirect && !file_name.empty())
+  if (is_stdoutdouble_redirect && !file_name.empty())
   {
     int fd = open(file_name.c_str(), O_WRONLY | O_CREAT | O_APPEND, 0644);
     if (fd < 0)
@@ -105,6 +105,17 @@ void handle_double_redirection(bool is_double_redirect, std::string &file_name)
       _exit(1);
     }
     dup2(fd, STDOUT_FILENO);
+    close(fd);
+  }
+  if(is_stderrdouble_redirect && !file_name.empty())
+  {
+    int fd = open(file_name.c_str(), O_WRONLY | O_CREAT | O_APPEND, 0644);
+    if (fd < 0)
+    {
+      std::perror("open failed");
+      _exit(1);
+    }
+    dup2(fd, STDERR_FILENO);
     close(fd);
   }
 }
@@ -223,7 +234,8 @@ int main()
     std::vector<char *> args;
     bool is_stdout_redirect = false;
     bool is_stderr_redirect = false;
-    bool is_double_redirect = false;
+    bool is_stdoutdouble_redirect = false;
+    bool is_stderrdouble_redirect = false;
     std::string file_name;
 
     for (size_t i = 0; i < tokens.size(); i++)
@@ -244,7 +256,13 @@ int main()
       }
       else if (tokens[i] == ">>" || tokens[i] == "1>>")
       {
-        is_double_redirect = true;
+        is_stdoutdouble_redirect = true;
+        if (i + 1 < tokens.size())
+          file_name = tokens[i + 1];
+        break;
+      }
+      else if(tokens[i] == "2>>"){
+        is_stderrdouble_redirect = true;
         if (i + 1 < tokens.size())
           file_name = tokens[i + 1];
         break;
@@ -252,7 +270,8 @@ int main()
       args.push_back(tokens[i].data());
     }
 
-    bool is_redirection_present = is_stdout_redirect || is_stderr_redirect;
+    bool is_redirect = is_stdout_redirect || is_stderr_redirect;
+    bool is_double_redirect = is_stdoutdouble_redirect || is_stderrdouble_redirect;
     args.push_back(nullptr);
 
     // --- Command Routing ---
@@ -260,19 +279,19 @@ int main()
     {
       break;
     }
-    else if (tokens[0] == "type" && !is_redirection_present && !is_double_redirect)
+    else if (tokens[0] == "type" && !is_redirect && !is_double_redirect)
     {
       handle_type(input);
     }
-    else if (tokens[0] == "echo" && !is_redirection_present && !is_double_redirect)
+    else if (tokens[0] == "echo" && !is_redirect && !is_double_redirect)
     {
       handle_echo(tokens);
     }
-    else if (tokens[0] == "pwd" && !is_redirection_present && !is_double_redirect)
+    else if (tokens[0] == "pwd" && !is_redirect && !is_double_redirect)
     {
       handle_pwd();
     }
-    else if (tokens[0] == "cd" && !is_redirection_present && !is_double_redirect)
+    else if (tokens[0] == "cd" && !is_redirect && !is_double_redirect)
     {
       handle_cd(tokens);
     }
@@ -289,7 +308,7 @@ int main()
       if (pid == 0)
       {
         handle_redirection(is_stdout_redirect, is_stderr_redirect, file_name);
-        handle_double_redirection(is_double_redirect, file_name);
+        handle_double_redirection(is_stdoutdouble_redirect, is_stderrdouble_redirect, file_name);
         execvp(args[0], args.data());
         std::cerr << input << ": command not found\n";
         exit(1);
