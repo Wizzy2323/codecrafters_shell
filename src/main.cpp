@@ -96,7 +96,7 @@ void handle_redirection(bool is_stdout_redirect, bool is_stderr_redirect, const 
 }
 void handle_double_redirection(bool is_double_redirect, std::string &file_name)
 {
-  if (is_double_redirect)
+  if (is_double_redirect&&!file_name.empty())
   {
     int fd = open(file_name.c_str(), O_WRONLY | O_CREAT | O_APPEND, 0644);
     if (fd < 0)
