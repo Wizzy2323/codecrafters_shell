@@ -8,6 +8,7 @@
 #include <vector>
 #include <limits.h>
 #include <fcntl.h>
+
 bool isBuiltin(const std::string &command)
 {
   return command == "echo" ||
@@ -16,15 +17,16 @@ bool isBuiltin(const std::string &command)
          command == "pwd" ||
          command == "cd";
 }
+
 std::vector<std::string> parse_command_line(const std::string &input)
 {
-  std::stringstream commandLine(input);
   std::vector<std::string> tokens;
   std::string token = "";
   bool inside_single_quote = false;
   bool inside_double_quote = false;
   bool is_prev_backslash = false;
-  for (int i = 0; i < input.size(); i++)
+
+  for (size_t i = 0; i < input.size(); i++)
   {
     char ch = input[i];
     if (ch == '\'' && !inside_double_quote && !is_prev_backslash)
@@ -63,8 +65,125 @@ std::vector<std::string> parse_command_line(const std::string &input)
   }
   if (!token.empty())
     tokens.push_back(token);
+
   return tokens;
 }
+
+void handle_redirection(bool is_stdout_redirect, bool is_stderr_redirect, const std::string &file_name)
+{
+  if (is_stdout_redirect && !file_name.empty())
+  {
+    int fd = open(file_name.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd < 0)
+    {
+      std::perror("open failed");
+      _exit(1);
+    }
+    dup2(fd, STDOUT_FILENO);
+    close(fd);
+  }
+  else if (is_stderr_redirect && !file_name.empty())
+  {
+    int fd = open(file_name.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        if (fd < 0)
+        {
+            std::perror("open failed");
+            _exit(1);
+        }
+        dup2(fd, STDERR_FILENO);
+        close(fd);
+  }
+}
+
+void handle_type(const std::string &input)
+{
+  std::string command = input.substr(5);
+
+  if (isBuiltin(command))
+  {
+    std::cout << command << " is a shell builtin\n";
+    return;
+  }
+
+  const char *pathEnv = std::getenv("PATH");
+  bool found = false;
+
+  if (pathEnv != nullptr)
+  {
+    std::stringstream path(pathEnv);
+    std::string directory;
+
+    while (std::getline(path, directory, ':'))
+    {
+      std::string fullPath = directory + "/" + command;
+
+      if (access(fullPath.c_str(), X_OK) == 0)
+      {
+        std::cout << command << " is " << fullPath << '\n';
+        found = true;
+        break;
+      }
+    }
+  }
+
+  if (!found)
+  {
+    std::cout << command << ": not found\n";
+  }
+}
+
+void handle_echo(const std::vector<std::string> &tokens)
+{
+  if (tokens.size() == 1)
+    return;
+
+  for (size_t i = 1; i < tokens.size(); i++)
+  {
+    std::cout << tokens[i] << " ";
+  }
+  std::cout << "\n";
+}
+
+void handle_pwd()
+{
+  char buffer[PATH_MAX];
+  if (getcwd(buffer, sizeof(buffer)) != nullptr)
+  {
+    std::cout << buffer << '\n';
+  }
+  else
+  {
+    std::cerr << "getcwd failed!\n";
+  }
+}
+
+void handle_cd(const std::vector<std::string> &tokens)
+{
+  std::string target_dir;
+  if (tokens.size() == 1 || tokens[1] == "~")
+  {
+    const char *home = std::getenv("HOME");
+    if (home == nullptr)
+    {
+      std::cerr << "cd: HOME environment variable not set\n";
+      return;
+    }
+    target_dir = home;
+  }
+  else if (tokens.size() > 1)
+  {
+    target_dir = tokens[1];
+  }
+
+  if (chdir(target_dir.c_str()) != 0)
+  {
+    std::cout << "cd: " << tokens[1] << ": No such file or directory\n";
+  }
+}
+
+// ----------------------------------------------------
+// 4. Main REPL Loop
+// ----------------------------------------------------
 int main()
 {
   std::cout << std::unitbuf;
@@ -76,130 +195,79 @@ int main()
 
     std::string input;
     std::getline(std::cin, input);
+
     while (!input.empty() && std::isspace(static_cast<unsigned char>(input[0])))
     {
       input.erase(0, 1);
     }
+
     std::vector<std::string> tokens = parse_command_line(input);
     if (tokens.empty())
       continue;
+
+    // Process arguments and check for redirection
     std::vector<char *> args;
-    bool is_redirection_present = false;
+    bool is_stdout_redirect = false;
+    bool is_stderr_redirect = false;
     std::string file_name;
-    for (auto &i : tokens)
+
+    for (size_t i = 0; i < tokens.size(); i++)
     {
-      if (i == ">" || i == "1>")
+      if (tokens[i] == ">" || tokens[i] == "1>")
       {
-        is_redirection_present = true;
+        is_stdout_redirect = true;
+        if (i + 1 < tokens.size())
+          file_name = tokens[i + 1];
+        break;
       }
-      if (!is_redirection_present)
-        args.push_back(i.data());
-      file_name = i;
+      else if (tokens[i] == "2>")
+      {
+        is_stderr_redirect = true;
+        if (i + 1 < tokens.size())
+          file_name = tokens[i + 1];
+        break;
+      }
+
+      args.push_back(tokens[i].data());
     }
+
+    bool is_redirection_present = is_stdout_redirect || is_stderr_redirect;
     args.push_back(nullptr);
+
+    // --- Command Routing ---
     if (tokens[0] == "exit")
     {
       break;
     }
-    if (tokens[0] == "type")
+    else if (tokens[0] == "type" && !is_redirection_present)
     {
-      std::string command = input.substr(5);
-
-      if (isBuiltin(command))
-      {
-        std::cout << command << " is a shell builtin\n";
-        continue;
-      }
-
-      const char *pathEnv = std::getenv("PATH");
-      bool found = false;
-
-      if (pathEnv != nullptr)
-      {
-        std::stringstream path(pathEnv);
-        std::string directory;
-
-        while (std::getline(path, directory, ':'))
-        {
-          std::string fullPath = directory + "/" + command;
-
-          if (access(fullPath.c_str(), X_OK) == 0)
-          {
-            std::cout << command << " is " << fullPath << '\n';
-            found = true;
-            break;
-          }
-        }
-      }
-
-      if (!found)
-      {
-        std::cout << command << ": not found\n";
-      }
+      handle_type(input);
     }
     else if (tokens[0] == "echo" && !is_redirection_present)
     {
-      if (tokens.size() == 1)
-        continue;
-      for (int i = 1; i < tokens.size(); i++)
-        std::cout << tokens[i] << " ";
-      std::cout << "\n";
+      handle_echo(tokens);
     }
-    else if (tokens[0] == "pwd")
+    else if (tokens[0] == "pwd" && !is_redirection_present)
     {
-      char buffer[PATH_MAX];
-      if (getcwd(buffer, sizeof(buffer)) != nullptr)
-      {
-        std::cout << buffer << '\n';
-      }
-      else
-        std::cerr << "getcwd failed!\n";
-      continue;
+      handle_pwd();
     }
-    else if (tokens[0] == "cd")
+    else if (tokens[0] == "cd" && !is_redirection_present)
     {
-      std::string target_dir;
-      if (tokens.size() == 1 || tokens[1] == "~")
-      {
-        const char *home = std::getenv("HOME");
-        if (home == nullptr)
-        {
-          std::cerr << "cd: HOME environment variable not set\n";
-          continue;
-        }
-        target_dir = home;
-      }
-      else if (tokens.size() > 1)
-      {
-        target_dir = tokens[1];
-      }
-      if (chdir(target_dir.c_str()) != 0)
-      {
-        std::cout << "cd: " << tokens[1] << ": No such file or directory\n";
-      }
-      continue;
+      handle_cd(tokens);
     }
     else
     {
+      // Fork and Execute
       pid_t pid = fork();
       if (pid == -1)
       {
         std::cerr << "Fork failed\n";
         continue;
       }
+
       if (pid == 0)
       {
-        if (is_redirection_present && !file_name.empty())
-        {
-          int fd = open(file_name.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
-          if (fd < 0)
-          {
-            std::perror("open failed");
-            _exit(1);
-          }
-          dup2(fd, STDOUT_FILENO);
-          close(fd);
-        }
+        handle_redirection(is_stdout_redirect, is_stderr_redirect, file_name);
         execvp(args[0], args.data());
         std::cerr << input << ": command not found\n";
         exit(1);
@@ -210,4 +278,6 @@ int main()
       }
     }
   }
+
+  return 0;
 }
