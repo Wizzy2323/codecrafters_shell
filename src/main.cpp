@@ -242,7 +242,7 @@ int main()
           file_name = tokens[i + 1];
         break;
       }
-      else if (tokens[i] == ">>")
+      else if (tokens[i] == ">>" || tokens[i] == "1>>")
       {
         is_double_redirect = true;
         if (i + 1 < tokens.size())
