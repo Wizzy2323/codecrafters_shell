@@ -96,7 +96,7 @@ void handle_redirection(bool is_stdout_redirect, bool is_stderr_redirect, const 
 }
 void handle_double_redirection(bool is_double_redirect, std::string &file_name)
 {
-  if (is_double_redirect&&!file_name.empty())
+  if (is_double_redirect && !file_name.empty())
   {
     int fd = open(file_name.c_str(), O_WRONLY | O_CREAT | O_APPEND, 0644);
     if (fd < 0)
@@ -260,19 +260,19 @@ int main()
     {
       break;
     }
-    else if (tokens[0] == "type" && !is_redirection_present)
+    else if (tokens[0] == "type" && !is_redirection_present && !is_double_redirect)
     {
       handle_type(input);
     }
-    else if (tokens[0] == "echo" && !is_redirection_present)
+    else if (tokens[0] == "echo" && !is_redirection_present && !is_double_redirect)
     {
       handle_echo(tokens);
     }
-    else if (tokens[0] == "pwd" && !is_redirection_present)
+    else if (tokens[0] == "pwd" && !is_redirection_present && !is_double_redirect)
     {
       handle_pwd();
     }
-    else if (tokens[0] == "cd" && !is_redirection_present)
+    else if (tokens[0] == "cd" && !is_redirection_present && !is_double_redirect)
     {
       handle_cd(tokens);
     }
