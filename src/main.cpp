@@ -85,13 +85,27 @@ void handle_redirection(bool is_stdout_redirect, bool is_stderr_redirect, const 
   else if (is_stderr_redirect && !file_name.empty())
   {
     int fd = open(file_name.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
-        if (fd < 0)
-        {
-            std::perror("open failed");
-            _exit(1);
-        }
-        dup2(fd, STDERR_FILENO);
-        close(fd);
+    if (fd < 0)
+    {
+      std::perror("open failed");
+      _exit(1);
+    }
+    dup2(fd, STDERR_FILENO);
+    close(fd);
+  }
+}
+void handle_double_redirection(bool is_double_redirect, std::string &file_name)
+{
+  if (is_double_redirect)
+  {
+    int fd = open(file_name.c_str(), O_WRONLY | O_CREAT | O_APPEND, 0644);
+    if (fd < 0)
+    {
+      std::perror("open failed");
+      _exit(1);
+    }
+    dup2(fd, STDOUT_FILENO);
+    close(fd);
   }
 }
 
@@ -209,6 +223,7 @@ int main()
     std::vector<char *> args;
     bool is_stdout_redirect = false;
     bool is_stderr_redirect = false;
+    bool is_double_redirect = false;
     std::string file_name;
 
     for (size_t i = 0; i < tokens.size(); i++)
@@ -227,7 +242,13 @@ int main()
           file_name = tokens[i + 1];
         break;
       }
-
+      else if (tokens[i] == ">>")
+      {
+        is_double_redirect = true;
+        if (i + 1 < tokens.size())
+          file_name = tokens[i + 1];
+        break;
+      }
       args.push_back(tokens[i].data());
     }
 
@@ -268,6 +289,7 @@ int main()
       if (pid == 0)
       {
         handle_redirection(is_stdout_redirect, is_stderr_redirect, file_name);
+        handle_double_redirection(is_double_redirect, file_name);
         execvp(args[0], args.data());
         std::cerr << input << ": command not found\n";
         exit(1);
