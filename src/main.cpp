@@ -8,7 +8,10 @@
 #include <vector>
 #include <limits.h>
 #include <fcntl.h>
-
+#include <readline/readline.h>
+#include <readline/history.h>
+#include <cstring>
+const std::vector<std::string> builtins = {"echo", "exit"};
 bool isBuiltin(const std::string &command)
 {
   return command == "echo" ||
@@ -94,7 +97,7 @@ void handle_redirection(bool is_stdout_redirect, bool is_stderr_redirect, const 
     close(fd);
   }
 }
-void handle_double_redirection(bool is_stdoutdouble_redirect,bool is_stderrdouble_redirect, std::string &file_name)
+void handle_double_redirection(bool is_stdoutdouble_redirect, bool is_stderrdouble_redirect, std::string &file_name)
 {
   if (is_stdoutdouble_redirect && !file_name.empty())
   {
@@ -107,7 +110,7 @@ void handle_double_redirection(bool is_stdoutdouble_redirect,bool is_stderrdoubl
     dup2(fd, STDOUT_FILENO);
     close(fd);
   }
-  if(is_stderrdouble_redirect && !file_name.empty())
+  if (is_stderrdouble_redirect && !file_name.empty())
   {
     int fd = open(file_name.c_str(), O_WRONLY | O_CREAT | O_APPEND, 0644);
     if (fd < 0)
@@ -205,6 +208,41 @@ void handle_cd(const std::vector<std::string> &tokens)
     std::cout << "cd: " << tokens[1] << ": No such file or directory\n";
   }
 }
+char *command_generator(const char *text, int state)
+{
+  static size_t list_index;
+  static size_t len;
+
+  if (state == 0)
+  {
+    list_index = 0;
+    len = std::strlen(text);
+  }
+
+  while (list_index < builtins.size())
+  {
+    const std::string &name = builtins[list_index];
+    list_index++;
+
+    if (name.compare(0, len, text) == 0)
+    {
+      return strdup(name.c_str());
+    }
+  }
+
+  return nullptr;
+}
+char **custom_completion(const char *text, int start, int end)
+{
+  rl_attempted_completion_over = 1;
+
+  if (start == 0)
+  {
+    return rl_completion_matches(text, command_generator);
+  }
+
+  return nullptr;
+}
 
 // ----------------------------------------------------
 // 4. Main REPL Loop
@@ -213,14 +251,29 @@ int main()
 {
   std::cout << std::unitbuf;
   std::cerr << std::unitbuf;
+  // Configure readline options
+  rl_attempted_completion_function = custom_completion;
 
+  // Automatically append a space after a successful completion
+  rl_completion_append_character = ' ';
   while (true)
   {
-    std::cout << "$ ";
-
-    std::string input;
-    std::getline(std::cin, input);
-
+    char *input_buff = readline("$ ");
+    if (input_buff == nullptr)
+    {
+      break;
+    }
+    std::string input(input_buff);
+    free(input_buff);
+    if (input.empty())
+    {
+      continue;
+    }
+    add_history(input.c_str());
+    if (input == "exit")
+    {
+      break;
+    }
     while (!input.empty() && std::isspace(static_cast<unsigned char>(input[0])))
     {
       input.erase(0, 1);
@@ -261,7 +314,8 @@ int main()
           file_name = tokens[i + 1];
         break;
       }
-      else if(tokens[i] == "2>>"){
+      else if (tokens[i] == "2>>")
+      {
         is_stderrdouble_redirect = true;
         if (i + 1 < tokens.size())
           file_name = tokens[i + 1];
