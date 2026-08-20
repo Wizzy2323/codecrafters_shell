@@ -362,9 +362,6 @@ char *command_generator(const char *text, int state)
   return nullptr;
 }
 
-// ----------------------------------------------------
-// Completion callback
-// ----------------------------------------------------
 
 char **custom_completion(
     const char *text,
@@ -372,7 +369,7 @@ char **custom_completion(
     int end)
 {
   (void)end;
-  rl_attempted_completion_over = 1;
+  // rl_attempted_completion_over = 1;
 
   if (start == 0)
   {
@@ -383,10 +380,6 @@ char **custom_completion(
 
   return nullptr;
 }
-
-// ====================================================
-// MAIN
-// ====================================================
 
 int main()
 {
