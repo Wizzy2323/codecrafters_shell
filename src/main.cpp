@@ -60,14 +60,12 @@ vector<string> parse_command_line(const string &input)
     }
     else if (ch == ' ' || ch == '\t')
     {
-      if (!inside_single_quote &&
-          !inside_double_quote &&
-          !is_prev_backslash)
+      if (!inside_single_quote && !inside_double_quote && !is_prev_backslash)
       {
         if (!token.empty())
           tokens.push_back(token);
 
-        token = "";
+        token.clear();
       }
       else
       {
@@ -92,10 +90,7 @@ vector<string> parse_command_line(const string &input)
   return tokens;
 }
 
-void handle_redirection(
-    bool is_stdout_redirect,
-    bool is_stderr_redirect,
-    const string &file_name)
+void handle_redirection(bool is_stdout_redirect, bool is_stderr_redirect, const string &file_name)
 {
   if (is_stdout_redirect && !file_name.empty())
   {
@@ -131,17 +126,12 @@ void handle_redirection(
   }
 }
 
-void handle_double_redirection(
-    bool is_stdoutdouble_redirect,
-    bool is_stderrdouble_redirect,
-    string &file_name)
+void handle_double_redirection(bool is_stdoutdouble_redirect, bool is_stderrdouble_redirect, string &file_name)
 {
   if (is_stdoutdouble_redirect && !file_name.empty())
   {
     int fd = open(
-        file_name.c_str(),
-        O_WRONLY | O_CREAT | O_APPEND,
-        0644);
+        file_name.c_str(), O_WRONLY | O_CREAT | O_APPEND, 0644);
 
     if (fd < 0)
     {
@@ -155,11 +145,7 @@ void handle_double_redirection(
 
   if (is_stderrdouble_redirect && !file_name.empty())
   {
-    int fd = open(
-        file_name.c_str(),
-        O_WRONLY | O_CREAT | O_APPEND,
-        0644);
-
+    int fd = open(file_name.c_str(), O_WRONLY | O_CREAT | O_APPEND, 0644);
     if (fd < 0)
     {
       perror("open failed");
@@ -170,11 +156,6 @@ void handle_double_redirection(
     close(fd);
   }
 }
-
-// ----------------------------------------------------
-// type
-// ----------------------------------------------------
-
 void handle_type(const vector<string> &tokens)
 {
   if (tokens.size() < 2)
@@ -272,8 +253,7 @@ void handle_cd(const vector<string> &tokens)
 
   if (chdir(target_dir.c_str()) != 0)
   {
-    cerr << "cd: " << target_dir
-         << ": No such file or directory\n";
+    cerr << "cd: " << target_dir << ": No such file or directory\n";
   }
 }
 
@@ -304,7 +284,6 @@ vector<string> get_completions(const string &prefix)
 
   while (getline(path, directory, ':'))
   {
-    // Empty PATH component means current directory
     if (directory.empty())
       directory = ".";
 
@@ -319,13 +298,11 @@ vector<string> get_completions(const string &prefix)
     {
       string name = entry->d_name;
 
-      // Does the filename start with the user's input?
       if (name.compare(0, prefix.size(), prefix) != 0)
         continue;
 
       string fullPath = directory + "/" + name;
 
-      // Is it executable?
       if (access(fullPath.c_str(), X_OK) == 0)
       {
         if (seen.insert(name).second)
@@ -358,10 +335,8 @@ char *command_generator(const char *text, int state)
     return strdup(matches[index++].c_str());
   }
 
-  // No more matches
   return nullptr;
 }
-
 
 char **custom_completion(
     const char *text,
@@ -370,34 +345,71 @@ char **custom_completion(
 {
   (void)end;
   // rl_attempted_completion_over = 1;
-
   if (start == 0)
   {
-    return rl_completion_matches(
-        text,
-        command_generator);
+    return rl_completion_matches(text, command_generator);
   }
-
   return nullptr;
 }
-
+void handle_pipe(std::vector<std::string> tokens)
+{
+  vector<char *> args1, args2;
+  int i = 0;
+  while (tokens[i] != "|")
+  {
+    args1.push_back(tokens[i].data());
+    i++;
+  }
+  args1.push_back(nullptr);
+  i++;
+  while (i < tokens.size())
+  {
+    args2.push_back(tokens[i].data());
+    i++;
+  }
+  args2.push_back(nullptr);
+  int fds[2];
+  if (pipe(fds) == -1)
+  {
+    perror("pipe");
+    return;
+  }
+  int pid = fork();
+  if (pid == -1)
+  {
+    std::cerr << "Something went wrong while forking\n";
+    return;
+  }
+  if (pid == 0)
+  {
+    dup2(fds[1], STDOUT_FILENO);
+    close(fds[0]);
+    close(fds[1]);
+    execvp(args1[0], args1.data());
+    perror("execvp");
+    exit(1);
+  }
+  else
+  {
+    dup2(fds[0], STDIN_FILENO);
+    close(fds[0]);
+    close(fds[1]);
+    execvp(args2[0], args2.data());
+  }
+}
 int main()
 {
   cout << unitbuf;
   cerr << unitbuf;
 
-  // Tell readline to use our completion function
   rl_attempted_completion_function = custom_completion;
 
-  // Add a space after successful completion
   rl_completion_append_character = ' ';
 
   while (true)
   {
-    // Read input using readline
     char *input_buff = readline("$ ");
 
-    // Ctrl+D
     if (input_buff == nullptr)
     {
       break;
@@ -405,21 +417,16 @@ int main()
 
     string input(input_buff);
 
-    // readline allocated this memory
     free(input_buff);
 
-    // Empty input
     if (input.empty())
     {
       continue;
     }
 
-    // Add to history
     add_history(input.c_str());
 
-    // Remove leading whitespace
-    while (!input.empty() &&
-           isspace(static_cast<unsigned char>(input[0])))
+    while (!input.empty() && isspace(static_cast<unsigned char>(input[0])))
     {
       input.erase(0, 1);
     }
@@ -438,11 +445,10 @@ int main()
     bool is_stderrdouble_redirect = false;
 
     string file_name;
-
+    bool is_pipe_present = false;
     for (size_t i = 0; i < tokens.size(); i++)
     {
-      if (tokens[i] == ">" ||
-          tokens[i] == "1>")
+      if (tokens[i] == ">" || tokens[i] == "1>")
       {
         is_stdout_redirect = true;
 
@@ -462,8 +468,7 @@ int main()
         break;
       }
 
-      else if (tokens[i] == ">>" ||
-               tokens[i] == "1>>")
+      else if (tokens[i] == ">>" || tokens[i] == "1>>")
       {
         is_stdoutdouble_redirect = true;
 
@@ -482,49 +487,44 @@ int main()
 
         break;
       }
+      else if (tokens[i] == "|")
+      {
+        is_pipe_present = true;
+      }
 
       args.push_back(tokens[i].data());
     }
 
-    bool is_redirect =
-        is_stdout_redirect ||
-        is_stderr_redirect;
+    bool is_redirect = is_stdout_redirect || is_stderr_redirect;
 
-    bool is_double_redirect =
-        is_stdoutdouble_redirect ||
-        is_stderrdouble_redirect;
+    bool is_double_redirect = is_stdoutdouble_redirect || is_stderrdouble_redirect;
 
     args.push_back(nullptr);
-
-    if (tokens[0] == "exit")
+    if (is_pipe_present)
+    {
+      handle_pipe(tokens);
+    }
+    else if (tokens[0] == "exit")
     {
       break;
     }
 
-    else if (tokens[0] == "type" &&
-             !is_redirect &&
-             !is_double_redirect)
+    else if (tokens[0] == "type" && !is_redirect && !is_double_redirect)
     {
       handle_type(tokens);
     }
 
-    else if (tokens[0] == "echo" &&
-             !is_redirect &&
-             !is_double_redirect)
+    else if (tokens[0] == "echo" && !is_redirect && !is_double_redirect)
     {
       handle_echo(tokens);
     }
 
-    else if (tokens[0] == "pwd" &&
-             !is_redirect &&
-             !is_double_redirect)
+    else if (tokens[0] == "pwd" && !is_redirect && !is_double_redirect)
     {
       handle_pwd();
     }
 
-    else if (tokens[0] == "cd" &&
-             !is_redirect &&
-             !is_double_redirect)
+    else if (tokens[0] == "cd" && !is_redirect && !is_double_redirect)
     {
       handle_cd(tokens);
     }
@@ -542,23 +542,11 @@ int main()
 
       if (pid == 0)
       {
-        // Child process
-
-        handle_redirection(
-            is_stdout_redirect,
-            is_stderr_redirect,
-            file_name);
-
-        handle_double_redirection(
-            is_stdoutdouble_redirect,
-            is_stderrdouble_redirect,
-            file_name);
-
+        handle_redirection(is_stdout_redirect, is_stderr_redirect, file_name);
+        handle_double_redirection(is_stdoutdouble_redirect, is_stderrdouble_redirect, file_name);
         execvp(args[0], args.data());
 
-        cerr << input
-             << ": command not found\n";
-
+        cerr << input << ": command not found\n";
         _exit(1);
       }
 
