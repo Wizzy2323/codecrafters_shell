@@ -353,49 +353,82 @@ char **custom_completion(
 }
 void handle_pipe(std::vector<std::string> tokens)
 {
-  vector<char *> args1, args2;
-  int i = 0;
-  while (tokens[i] != "|")
-  {
-    args1.push_back(tokens[i].data());
+    vector<char*> args1, args2;
+
+    int i = 0;
+    while (tokens[i] != "|")
+    {
+        args1.push_back(tokens[i].data());
+        i++;
+    }
+
+    args1.push_back(nullptr);
+
     i++;
-  }
-  args1.push_back(nullptr);
-  i++;
-  while (i < tokens.size())
-  {
-    args2.push_back(tokens[i].data());
-    i++;
-  }
-  args2.push_back(nullptr);
-  int fds[2];
-  if (pipe(fds) == -1)
-  {
-    perror("pipe");
-    return;
-  }
-  int pid = fork();
-  if (pid == -1)
-  {
-    std::cerr << "Something went wrong while forking\n";
-    return;
-  }
-  if (pid == 0)
-  {
-    dup2(fds[1], STDOUT_FILENO);
+    while (i < tokens.size())
+    {
+        args2.push_back(tokens[i].data());
+        i++;
+    }
+
+    args2.push_back(nullptr);
+
+    int fds[2];
+
+    if (pipe(fds) == -1)
+    {
+        perror("pipe");
+        return;
+    }
+
+
+    int pid1 = fork();
+
+    if (pid1 == -1)
+    {
+        perror("fork");
+        return;
+    }
+
+    if (pid1 == 0)
+    {
+        dup2(fds[1], STDOUT_FILENO);
+
+        close(fds[0]);
+        close(fds[1]);
+
+        execvp(args1[0], args1.data());
+
+        perror("execvp");
+        exit(1);
+    }
+
+    int pid2 = fork();
+
+    if (pid2 == -1)
+    {
+        perror("fork");
+        return;
+    }
+
+    if (pid2 == 0)
+    {
+        dup2(fds[0], STDIN_FILENO);
+
+        close(fds[0]);
+        close(fds[1]);
+
+        execvp(args2[0], args2.data());
+
+        perror("execvp");
+        exit(1);
+    }
+
     close(fds[0]);
     close(fds[1]);
-    execvp(args1[0], args1.data());
-    perror("execvp");
-    exit(1);
-  }
-  else
-  {
-    dup2(fds[0], STDIN_FILENO);
-    close(fds[0]);
-    close(fds[1]);
-    execvp(args2[0], args2.data());
-  }
+
+    waitpid(pid1, nullptr, 0);
+    waitpid(pid2, nullptr, 0);
 }
 int main()
 {
