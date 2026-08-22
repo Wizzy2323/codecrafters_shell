@@ -361,123 +361,247 @@ vector<char *> make_args(vector<string> &cmd)
 }
 void handle_pipe(std::vector<std::string> tokens)
 {
-  vector<string> cmd1, cmd2;
-  int i = 0;
-  while (tokens[i] != "|")
+  // vector<string> cmd1, cmd2;
+  // int i = 0;
+  // while (tokens[i] != "|")
+  // {
+  //   cmd1.push_back(tokens[i]);
+  //   i++;
+  // }
+
+  // i++;
+  // while (i < tokens.size())
+  // {
+  //   cmd2.push_back(tokens[i]);
+  //   i++;
+  // }
+  // vector<char *> args1 = make_args(cmd1);
+  // vector<char *> args2 = make_args(cmd2);
+  // int fds[2];
+
+  // if (pipe(fds) == -1)
+  // {
+  //   perror("pipe");
+  //   return;
+  // }
+
+  // int pid1 = fork();
+
+  // if (pid1 == -1)
+  // {
+  //   perror("fork");
+  //   return;
+  // }
+
+  // if (pid1 == 0)
+  // {
+  //   dup2(fds[1], STDOUT_FILENO);
+
+  //   close(fds[0]);
+  //   close(fds[1]);
+  //   if (cmd1[0] == "echo")
+  //   {
+  //     handle_echo(cmd1);
+  //     exit(0);
+  //   }
+  //   else if (cmd1[0] == "pwd")
+  //   {
+  //     handle_pwd();
+  //     exit(0);
+  //   }
+  //   else if (cmd1[0] == "type")
+  //   {
+  //     handle_type(cmd1);
+  //     exit(0);
+  //   }
+  //   else if (cmd1[0] == "exit")
+  //   {
+  //     exit(0);
+  //   }
+  //   else if (cmd1[0] == "cd")
+  //   {
+  //     handle_cd(cmd1);
+  //     exit(0);
+  //   }
+  //   execvp(args1[0], args1.data());
+
+  //   perror("execvp");
+  //   exit(1);
+  // }
+
+  // int pid2 = fork();
+
+  // if (pid2 == -1)
+  // {
+  //   perror("fork");
+  //   return;
+  // }
+
+  // if (pid2 == 0)
+  // {
+  //   dup2(fds[0], STDIN_FILENO);
+
+  //   close(fds[0]);
+  //   close(fds[1]);
+  //   if (cmd2[0] == "echo")
+  //   {
+  //     handle_echo(cmd2);
+  //     exit(0);
+  //   }
+  //   else if (cmd2[0] == "pwd")
+  //   {
+  //     handle_pwd();
+  //     exit(0);
+  //   }
+  //   else if (cmd2[0] == "type")
+  //   {
+  //     handle_type(cmd2);
+  //     exit(0);
+  //   }
+  //   else if (cmd2[0] == "exit")
+  //   {
+  //     exit(0);
+  //   }
+  //   else if (cmd2[0] == "cd")
+  //   {
+  //     handle_cd(cmd2);
+  //     exit(0);
+  //   }
+  //   execvp(args2[0], args2.data());
+
+  //   perror("execvp");
+  //   exit(1);
+  // }
+
+  // close(fds[0]);
+  // close(fds[1]);
+
+  // waitpid(pid1, nullptr, 0);
+  // waitpid(pid2, nullptr, 0);
+  std::vector<std::string> commands;
+  std::string current_cmd = "";
+  for (const auto &token : tokens)
   {
-    cmd1.push_back(tokens[i]);
-    i++;
+    if (token == "|")
+    {
+      commands.push_back(current_cmd);
+      current_cmd = "";
+      continue;
+    }
+    if (!current_cmd.empty())
+    {
+      current_cmd += " ";
+    }
+    current_cmd += token;
+  }
+  if (!current_cmd.empty())
+  {
+    commands.push_back(current_cmd);
   }
 
-  i++;
-  while (i < tokens.size())
+  int last_pipe_fd = -1;
+  size_t num_cmds = commands.size();
+  std::vector<pid_t> pids;
+
+  for (size_t i = 0; i < num_cmds; ++i)
   {
-    cmd2.push_back(tokens[i]);
-    i++;
-  }
-  vector<char *> args1 = make_args(cmd1);
-  vector<char *> args2 = make_args(cmd2);
-  int fds[2];
+    std::stringstream ss(commands[i]);
+    std::string arg;
+    std::vector<std::string> str_args;
 
-  if (pipe(fds) == -1)
-  {
-    perror("pipe");
-    return;
-  }
-
-  int pid1 = fork();
-
-  if (pid1 == -1)
-  {
-    perror("fork");
-    return;
-  }
-
-  if (pid1 == 0)
-  {
-    dup2(fds[1], STDOUT_FILENO);
-
-    close(fds[0]);
-    close(fds[1]);
-    if (cmd1[0] == "echo")
+    while (ss >> arg)
     {
-      handle_echo(cmd1);
-      exit(0);
+      str_args.push_back(arg);
     }
-    else if (cmd1[0] == "pwd")
-    {
-      handle_pwd();
-      exit(0);
-    }
-    else if (cmd1[0] == "type")
-    {
-      handle_type(cmd1);
-      exit(0);
-    }
-    else if (cmd1[0] == "exit")
-    {
-      exit(0);
-    }
-    else if (cmd1[0] == "cd")
-    {
-      handle_cd(cmd1);
-      exit(0);
-    }
-    execvp(args1[0], args1.data());
 
-    perror("execvp");
-    exit(1);
-  }
+    if (str_args.empty())
+      continue;
 
-  int pid2 = fork();
+    std::vector<char *> args;
+    for (auto &s : str_args)
+    {
+      args.push_back(const_cast<char *>(s.c_str()));
+    }
+    args.push_back(nullptr);
 
-  if (pid2 == -1)
-  {
-    perror("fork");
-    return;
-  }
+    int fds[2];
+    if (i < num_cmds - 1)
+    {
+      if (pipe(fds) < 0)
+      {
+        perror("pipe error");
+        return;
+      }
+    }
 
-  if (pid2 == 0)
-  {
-    dup2(fds[0], STDIN_FILENO);
+    pid_t pid = fork();
+    if (pid == -1)
+    {
+      perror("fork error");
+      return;
+    }
 
-    close(fds[0]);
-    close(fds[1]);
-    if (cmd2[0] == "echo")
+    if (pid == 0)
     {
-      handle_echo(cmd2);
-      exit(0);
+      if (last_pipe_fd != -1)
+      {
+        dup2(last_pipe_fd, STDIN_FILENO);
+        close(last_pipe_fd);
+      }
+      if (i < num_cmds - 1)
+      {
+        dup2(fds[1], STDOUT_FILENO);
+        close(fds[0]);
+        close(fds[1]);
+      }
+      if (str_args[0] == "echo")
+      {
+        handle_echo(str_args);
+        _exit(0);
+      }
+      else if (str_args[0] == "pwd")
+      {
+        handle_pwd();
+        _exit(0);
+      }
+      else if (str_args[0] == "type")
+      {
+        handle_type(str_args);
+        _exit(0);
+      }
+      else if (str_args[0] == "exit")
+      {
+        _exit(0);
+      }
+      else if (str_args[0] == "cd")
+      {
+        handle_cd(str_args);
+        _exit(0);
+      }
+      execvp(args[0], args.data());
+      perror("execvp failed");
+      _exit(1);
     }
-    else if (cmd2[0] == "pwd")
-    {
-      handle_pwd();
-      exit(0);
-    }
-    else if (cmd2[0] == "type")
-    {
-      handle_type(cmd2);
-      exit(0);
-    }
-    else if (cmd2[0] == "exit")
-    {
-      exit(0);
-    }
-    else if (cmd2[0] == "cd")
-    {
-      handle_cd(cmd2);
-      exit(0);
-    }
-    execvp(args2[0], args2.data());
 
-    perror("execvp");
-    exit(1);
+    pids.push_back(pid);
+
+    if (last_pipe_fd != -1)
+    {
+      close(last_pipe_fd);
+    }
+
+    if (i < num_cmds - 1)
+    {
+      close(fds[1]);
+      last_pipe_fd = fds[0];
+    }
   }
 
-  close(fds[0]);
-  close(fds[1]);
-
-  waitpid(pid1, nullptr, 0);
-  waitpid(pid2, nullptr, 0);
+  for (pid_t p : pids)
+  {
+    int status;
+    waitpid(p, &status, 0);
+  }
 }
 int main()
 {
