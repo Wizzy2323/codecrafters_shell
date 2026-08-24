@@ -739,7 +739,15 @@ int main()
     }
     else if (tokens[0] == "history" && !is_redirect && !is_double_redirect)
     {
-      for (int i = 0; i < history.size(); i++)
+      int start;
+      if (tokens.size() == 1)
+        start = 0;
+      else
+      {
+        int n = stoi(tokens[1]);
+        start = history.size() - (n);
+      }
+      for (int i = start; i < history.size(); i++)
       {
         cout << "    " << i + 1 << "  " << history[i] << "\n";
       }
