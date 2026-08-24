@@ -743,7 +743,6 @@ int main()
       {
         cout << "    " << i + 1 << "  " << history[i] << "\n";
       }
-      cout << "history\n";
     }
     else
     {
