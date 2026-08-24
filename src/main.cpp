@@ -29,8 +29,9 @@ bool isBuiltin(const string &command)
   return command == "echo" ||
          command == "exit" ||
          command == "type" ||
-         command == "pwd" ||
-         command == "cd";
+         command == "pwd"  ||
+         command == "cd"   ||
+         command == "history" ;
 }
 
 vector<string> parse_command_line(const string &input)
