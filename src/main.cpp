@@ -29,9 +29,9 @@ bool isBuiltin(const string &command)
   return command == "echo" ||
          command == "exit" ||
          command == "type" ||
-         command == "pwd"  ||
-         command == "cd"   ||
-         command == "history" ;
+         command == "pwd" ||
+         command == "cd" ||
+         command == "history";
 }
 
 vector<string> parse_command_line(const string &input)
@@ -613,6 +613,7 @@ int main()
 
   rl_completion_append_character = ' ';
 
+  vector<string> history;
   while (true)
   {
     char *input_buff = readline("$ ");
@@ -624,6 +625,7 @@ int main()
 
     string input(input_buff);
 
+    history.push_back(input);
     free(input_buff);
 
     if (input.empty())
@@ -735,7 +737,14 @@ int main()
     {
       handle_cd(tokens);
     }
-
+    else if (tokens[0] == "history" && !is_redirect && !is_double_redirect)
+    {
+      for (int i = 0; i < history.size(); i++)
+      {
+        cout << "    " << i + 1 << "  " << history[i] << "\n";
+      }
+      cout << "history\n";
+    }
     else
     {
 
