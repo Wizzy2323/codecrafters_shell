@@ -1,11 +1,18 @@
-cmake_minimum_required(VERSION 3.13)
+cmake_minimum_required(VERSION 3.14)
+project(myshell VERSION 1.0 LANGUAGES CXX)
 
-project(shell-starter-cpp)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-file(GLOB_RECURSE SOURCE_FILES src/*.cpp src/*.hpp)
+include_directories(include)
 
-set(CMAKE_CXX_STANDARD 23) # Enable the C++23 standard
+file(GLOB SOURCES "src/*.cpp")
 
-add_executable(shell ${SOURCE_FILES})
+add_executable(myshell ${SOURCES})
 
-target_link_libraries(shell PRIVATE readline)
+find_library(READLINE_LIB readline)
+if (READLINE_LIB)
+    target_link_libraries(myshell PRIVATE ${READLINE_LIB})
+else()
+    target_link_libraries(myshell PRIVATE readline)
+endif()

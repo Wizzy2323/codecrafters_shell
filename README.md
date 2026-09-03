@@ -1,34 +1,46 @@
-[![progress-banner](https://backend.codecrafters.io/progress/shell/463f48d7-a952-45d4-9b2a-eafc1ef53275)](https://app.codecrafters.io/users/Wizzy2323?r=2qF)
+# Custom C++ Shell
 
-This is a starting point for C++ solutions to the
-["Build Your Own Shell" Challenge](https://app.codecrafters.io/courses/shell/overview).
+A lightweight Unix shell implementation in C++ featuring command parsing, redirections, process piping, built-in commands, and tab completion via GNU Readline.
 
-In this challenge, you'll build your own POSIX compliant shell that's capable of
-interpreting shell commands, running external programs and builtin commands like
-cd, pwd, echo and more. Along the way, you'll learn about shell command parsing,
-REPLs, builtin commands, and more.
+## Project Structure
 
-**Note**: If you're viewing this repo on GitHub, head over to
-[codecrafters.io](https://codecrafters.io) to try the challenge.
-
-# Passing the first stage
-
-The entry point for your `shell` implementation is in `src/main.cpp`. Study and
-uncomment the relevant code, then run the command below to execute the tests on
-our servers:
-
-```sh
-codecrafters submit
+```text
+.
+├── CMakeLists.txt
+├── Makefile
+├── README.md
+├── include/
+│   ├── builtins.h        # Header for built-in shell commands
+│   ├── executor.h        # Header for execution, piping, and redirection
+│   ├── parser.h          # Header for input parsing
+│   └── tab_completion.h  # Header for readline tab-completion logic
+└── src/
+    ├── builtins.cpp      # Built-in commands (cd, pwd, echo, type, history)
+    ├── executor.cpp      # Redirections, execution, and piping logic
+    ├── main.cpp          # Shell REPL loop
+    ├── parser.cpp        # Command line string parsing
+    └── tab_completion.cpp# Readline tab completion generator
 ```
 
-Time to move on to the next stage!
+## Prerequisites
 
-# Stage 2 & beyond
+- C++17 compatible compiler (`g++` or `clang++`)
+- `GNU Readline` library
+  - Ubuntu/Debian: `sudo apt install libreadline-dev`
+  - macOS: `brew install readline`
 
-Note: This section is for stages 2 and beyond.
+## Building
 
-1. Ensure you have `cmake` installed locally
-1. Run `./your_program.sh` to run your program, which is implemented in
-   `src/main.cpp`.
-1. Run `codecrafters submit` to submit your solution to CodeCrafters. Test
-   output will be streamed to your terminal.
+### Option 1: Using Makefile
+```bash
+make
+./myshell
+```
+
+### Option 2: Using CMake
+```bash
+mkdir build && cd build
+cmake ..
+make
+./myshell
+```
